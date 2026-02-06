@@ -318,7 +318,24 @@
                 <button id="playerPlayBtn" onclick="toggleMusicPlayback()" class="w-16 h-16 bg-gradient-to-tr from-pink-500 to-rose-400 rounded-full flex items-center justify-center text-white text-2xl shadow-xl active:scale-90 transition-all">▶</button>
                 <button onclick="changeTrack(1)" class="text-gray-400 hover:text-pink-500 text-2xl transition-colors">⏭</button>
             </div>
-            <div id="playlistContainer" class="w-full max-w-sm space-y-2 max-h-64 overflow-y-auto custom-scroll px-2 border-t pt-3"></div>
+            
+            <div class="w-full max-w-sm space-y-3">
+                <!-- Add Music Section -->
+                <div class="bg-gray-50 p-3 rounded-2xl border border-gray-100 space-y-2">
+                    <div class="flex gap-2">
+                        <input id="newMusicUrl" class="flex-grow bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none" placeholder="🔗 ลิงก์ URL (mp3)...">
+                        <button onclick="addMusicFromUrl()" class="bg-pink-100 text-pink-500 px-3 py-1 rounded-xl text-xs font-bold hover:bg-pink-200 transition-colors">เพิ่ม</button>
+                    </div>
+                    <div class="flex gap-2 items-center">
+                        <label class="flex-grow bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-400 cursor-pointer truncate hover:bg-gray-50 transition-colors">
+                            <span id="fileNameDisplay">📂 เลือกไฟล์จากเครื่อง...</span>
+                            <input type="file" id="newMusicFile" accept="audio/*" class="hidden" onchange="updateFileNameDisplay()">
+                        </label>
+                        <button onclick="addMusicFromFile()" class="bg-blue-100 text-blue-500 px-3 py-1 rounded-xl text-xs font-bold hover:bg-blue-200 transition-colors">อัปโหลด</button>
+                    </div>
+                </div>
+                <div id="playlistContainer" class="w-full space-y-2 max-h-64 overflow-y-auto custom-scroll px-2 border-t pt-3 text-left"></div>
+            </div>
         </div>
     </div>
 
@@ -637,6 +654,47 @@
                 toggleLoading(true); await api('addMessage', { room: currentRoom, user: currentUsername, file: ev.target.result });
                 toggleLoading(false); loadMessages();
             }; reader.readAsDataURL(file);
+        }
+
+        // ✅ เพิ่มฟังก์ชันสำหรับ Music Player
+        function updateFileNameDisplay() {
+            const fileInput = document.getElementById('newMusicFile');
+            const display = document.getElementById('fileNameDisplay');
+            if (fileInput.files.length > 0) {
+                display.textContent = "🎵 " + fileInput.files[0].name;
+                display.classList.remove('text-gray-400');
+                display.classList.add('text-gray-700', 'font-bold');
+            } else {
+                display.textContent = "📂 เลือกไฟล์จากเครื่อง...";
+                display.classList.add('text-gray-400');
+                display.classList.remove('text-gray-700', 'font-bold');
+            }
+        }
+
+        function addMusicFromUrl() {
+            const input = document.getElementById('newMusicUrl');
+            const url = input.value.trim();
+            if (!url) return showToast("กรุณาใส่ลิงก์เพลง");
+            
+            radioStations.push({ title: `URL Track ${radioStations.length + 1}`, src: url });
+            input.value = '';
+            renderRadioList();
+            showToast("เพิ่มเพลงจาก URL แล้ว");
+        }
+
+        function addMusicFromFile() {
+            const fileInput = document.getElementById('newMusicFile');
+            if (fileInput.files.length === 0) return showToast("กรุณาเลือกไฟล์เพลง");
+            
+            const file = fileInput.files[0];
+            const url = URL.createObjectURL(file);
+            
+            radioStations.push({ title: file.name.replace(/\.[^/.]+$/, ""), src: url });
+            
+            fileInput.value = '';
+            updateFileNameDisplay();
+            renderRadioList();
+            showToast("เพิ่มเพลงจากไฟล์แล้ว");
         }
 
         // ✅ แก้ไข: applyRadioState ใหม่
